@@ -1,4 +1,4 @@
-import react from '@vitejs/plugin-react'
+﻿import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -44,4 +44,17 @@ export default defineConfig({
       },
     }),
   ],
+
+  server: {
+    port: 5173,
+    strictPort: true,
+
+    proxy: {
+      '/api': {
+        target: 'https://mavoriq-api.mantalking214.workers.dev',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
 })

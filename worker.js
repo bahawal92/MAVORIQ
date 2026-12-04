@@ -1,10 +1,16 @@
 ﻿import { betterAuth } from "better-auth";
-import { getMigrations } from "better-auth/db/migration";
 
 function createAuth(env, baseURL) {
   return betterAuth({
     appName: "MAVORIQ",
     baseURL,
+
+    trustedOrigins: [
+      baseURL,
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ],
+
     secret: env.BETTER_AUTH_SECRET,
     database: env.DB,
 
@@ -47,71 +53,6 @@ export default {
         service: "MAVORIQ API",
         status: "online"
       });
-    }
-
-    if (url.pathname === "/api/db-check") {
-      const result = await env.DB
-        .prepare("SELECT 1 AS connected")
-        .first();
-
-      return Response.json({
-        success: true,
-        database: "connected",
-        result
-      });
-    }
-
-    if (url.pathname === "/api/internal/migrate") {
-      if (request.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
-      }
-
-      const migrationKey = request.headers.get(
-        "x-mavoriq-migration-key"
-      );
-
-      if (
-        !env.MAVORIQ_MIGRATION_SECRET ||
-        migrationKey !== env.MAVORIQ_MIGRATION_SECRET
-      ) {
-        return new Response("Unauthorized", { status: 401 });
-      }
-
-      try {
-        const auth = createAuth(env, url.origin);
-
-        const {
-          toBeCreated,
-          toBeAdded,
-          runMigrations
-        } = await getMigrations(auth.options);
-
-        if (
-          toBeCreated.length === 0 &&
-          toBeAdded.length === 0
-        ) {
-          return Response.json({
-            success: true,
-            message: "No migrations needed"
-          });
-        }
-
-        await runMigrations();
-
-        return Response.json({
-          success: true,
-          message: "Database migration completed",
-          created: toBeCreated.map(item => item.table),
-          added: toBeAdded.map(item => item.table)
-        });
-      } catch (error) {
-        console.error("Migration error:", error);
-
-        return Response.json({
-          success: false,
-          message: "Database migration failed"
-        }, { status: 500 });
-      }
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
