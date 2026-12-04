@@ -93,53 +93,7 @@ export default {
         }, { status: 500 });
       }
     }
-
-    // Temporary protected setup endpoint.
-    if (url.pathname === "/api/internal/seller-store-migrate") {
-      if (request.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
-      }
-
-      const suppliedSecret =
-        request.headers.get("x-mavoriq-migration-key") || "";
-
-      if (
-        !env.MAVORIQ_MIGRATION_SECRET ||
-        !constantTimeEqual(
-          suppliedSecret,
-          env.MAVORIQ_MIGRATION_SECRET
-        )
-      ) {
-        return new Response("Unauthorized", { status: 401 });
-      }
-
-      try {
-        await env.DB.prepare(`
-          CREATE TABLE IF NOT EXISTS seller_store_profiles (
-            user_id TEXT PRIMARY KEY NOT NULL,
-            store_name TEXT NOT NULL,
-            store_slug TEXT NOT NULL COLLATE NOCASE UNIQUE,
-            description TEXT NOT NULL DEFAULT '',
-            country TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
-          )
-        `).run();
-
-        return Response.json({
-          success: true,
-          message: "Seller Store database table created successfully."
-        });
-      } catch (error) {
-        console.error("Seller Store migration failed:", error);
-
-        return Response.json({
-          success: false,
-          message: "Seller Store database setup failed."
-        }, { status: 500 });
-      }
-    }
+    
 
     // Seller Store Profile API.
     if (url.pathname === "/api/seller/store") {
@@ -322,3 +276,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
